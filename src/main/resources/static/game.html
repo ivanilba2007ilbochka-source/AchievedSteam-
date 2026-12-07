@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10131a">
+    <title>Game Progress — Achievement Tracker</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body data-page="game">
+    <header class="topbar">
+        <a class="brand" href="/">ACHIEVE<span>STEAM</span></a>
+        <nav class="nav" aria-label="Main navigation">
+            <a class="nav-link" href="/">Profile</a>
+            <a class="nav-link active" id="game-library-link" href="/library.html">Library</a>
+            <a class="nav-link" id="game-achievements-link" href="/achievements.html">Achievements</a>
+        </nav>
+    </header>
+    <main class="page-shell">
+        <a class="back-link" id="back-to-library" href="/library.html">← Back to library</a>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <section class="panel game-detail hidden" id="game-detail">
+            <div class="game-banner">
+                <img class="game-art" id="game-art" alt="" hidden>
+                <div class="game-art-placeholder" id="game-art-placeholder" aria-hidden="true">GAME</div>
+                <div class="game-heading">
+                    <p class="eyebrow">GAME PROGRESS</p>
+                    <h1 id="game-name">Game</h1>
+                    <p class="muted" id="game-app-id"></p>
+                </div>
+            </div>
+            <div class="game-summary">
+                <article class="stat-card">
+                    <span class="stat-label">Playtime</span>
+                    <strong id="game-playtime">—</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Progress tier</span>
+                    <strong class="tier" id="game-tier">—</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Achievements unlocked</span>
+                    <strong id="achievement-count">—</strong>
+                </article>
+            </div>
+            <div class="achievement-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">ACHIEVEMENT COLLECTION</p>
+                        <h2>Achievements</h2>
+                    </div>
+                    <span class="muted" id="achievement-total"></span>
+                </div>
+                <label class="achievement-filter" for="unlocked-only">
+                    <input id="unlocked-only" type="checkbox">
+                    Show unlocked only
+                </label>
+                <div class="achievement-list" id="achievement-list"></div>
+                <p class="muted hidden" id="no-achievements">No achievement data is available for this game yet.</p>
+                <p class="muted hidden" id="no-matching-achievements">No achievements unlocked yet.</p>
+            </div>
+        </section>
+    </main>
+    <footer class="footer">Achievement Tracker </footer>
+</body>
+</html>

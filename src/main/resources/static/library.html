@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10131a">
+    <title>Library — Achievement Tracker</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body data-page="library">
+    <header class="topbar">
+        <a class="brand" href="/">ACHIEVE<span>STEAM</span></a>
+        <nav class="nav" aria-label="Main navigation">
+            <a class="nav-link" href="/">Profile</a>
+            <a class="nav-link active" href="/library.html">Library</a>
+            <a class="nav-link" id="achievements-link" href="/achievements.html">Achievements</a>
+        </nav>
+    </header>
+    <main class="page-shell">
+        <a class="back-link" href="/">← Back to profile</a>
+        <section class="hero compact">
+            <p class="eyebrow">YOUR COLLECTION</p>
+            <h1>Game Library</h1>
+            <p class="muted" id="library-subtitle">Loading saved progress…</p>
+        </section>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <section class="library-controls panel" aria-label="Library filters">
+            <label for="tier-filter">
+                Achievement tier
+                <select id="tier-filter">
+                    <option value="all">All tiers</option>
+                    <option value="platinum">Platinum</option>
+                    <option value="gold">Gold</option>
+                    <option value="silver">Silver</option>
+                    <option value="bronze">Bronze</option>
+                    <option value="none">Unranked</option>
+                </select>
+            </label>
+            <label for="tier-sort">
+                Sort by tier
+                <select id="tier-sort">
+                    <option value="default">Default</option>
+                    <option value="desc">Highest first</option>
+                    <option value="asc">Lowest first</option>
+                </select>
+            </label>
+        </section>
+        <section class="game-grid" id="game-list" aria-label="Library games"></section>
+        <section class="empty-state panel hidden" id="empty-state">
+            <div class="empty-icon" aria-hidden="true">▧</div>
+            <h2 id="empty-title">Your library is empty</h2>
+            <p class="muted" id="empty-message">Return to your profile or check whether your library is available on Steam.</p>
+            <a class="button secondary button-link" href="/">Back to profile</a>
+        </section>
+    </main>
+    <footer class="footer">Achievement Tracker</footer>
+</body>
+</html>

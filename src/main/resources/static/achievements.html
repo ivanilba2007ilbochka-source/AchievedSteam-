@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10131a">
+    <title>Achievements — Achievement Tracker</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body data-page="achievements">
+    <header class="topbar">
+        <a class="brand" href="/">ACHIEVE<span>STEAM</span></a>
+        <nav class="nav" aria-label="Main navigation">
+            <a class="nav-link" href="/">Profile</a>
+            <a class="nav-link" id="achievements-library-link" href="/library.html">Library</a>
+            <a class="nav-link active" href="/achievements.html">Achievements</a>
+        </nav>
+    </header>
+    <main class="page-shell">
+        <a class="back-link" id="back-to-profile" href="/">← Back to profile</a>
+        <section class="hero compact">
+            <p class="eyebrow">ACHIEVEMENT COLLECTION</p>
+            <h1>Unlocked Achievements</h1>
+            <p class="muted" id="achievements-subtitle">Loading achievements…</p>
+        </section>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <section class="achievement-list" id="achievement-list" aria-label="Unlocked achievements"></section>
+        <section class="empty-state panel hidden" id="no-achievements">
+            <div class="empty-icon" aria-hidden="true">★</div>
+            <h2>No achievements unlocked yet</h2>
+            <p class="muted">Achievements will appear here after your game progress is loaded.</p>
+            <a class="button secondary button-link" id="empty-library-link" href="/library.html">Go to library</a>
+        </section>
+    </main>
+    <footer class="footer">Achievement Tracker</footer>
+</body>
+</html>
