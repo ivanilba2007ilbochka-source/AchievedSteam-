@@ -14,6 +14,7 @@ import com.achieveSteam.backend.DTO.Steam.Game.SteamData;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.client.RestTemplate;
 import tools.jackson.databind.ObjectMapper;
@@ -51,7 +52,7 @@ public class SteamClient {
         }
     }
 
-    public List<FriendListResponse.Friends> getFriendsList(String steamId){
+    public FriendsListResult getFriendsList(String steamId){
         String steamUrl =
                 "https://api.steampowered.com/ISteamUser/GetFriendList/v0001/" +
                         "?key=" + STEAM_KEY + "&steamid=" + steamId + "&relationship=friend";
@@ -62,15 +63,21 @@ public class SteamClient {
             FriendListResponse friendListResponse = restTemplate.getForObject(steamUrl, FriendListResponse.class);
 
             if(friendListResponse != null & friendListResponse.friendslist() != null & friendListResponse.friendslist().friends() != null){
-                return friendListResponse.friendslist().friends();
+                return new FriendsListResult(friendListResponse.friendslist().friends(), true);
             }
             throw new IllegalStateException("Steam API не зміг повернути список друзів");
+        }
+        catch(HttpClientErrorException.Unauthorized e){
+            return new FriendsListResult(List.of(), false);
         }
         catch(Exception e){
             System.err.println("Помилка завантаження друзів: " + e.getMessage());
             throw new IllegalStateException("Не вдалося завантажити друзів з Steam для " + steamId, e);
 
         }
+    }
+
+    public record FriendsListResult(List<FriendListResponse.Friends> friends, boolean available) {
     }
 
     public int getPlayerLevel(@PathVariable String steamId){

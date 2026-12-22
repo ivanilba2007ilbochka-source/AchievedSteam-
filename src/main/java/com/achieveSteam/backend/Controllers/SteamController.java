@@ -23,9 +23,8 @@ public class SteamController {
     @Autowired
     private PlayerService playerService;
 
-    @GetMapping("/api/games")
-    public List<GameProgressResponse> getGames(HttpSession session) {
-        String steamId = getSteamId(session);
+    @GetMapping("/api/games/{steamId}")
+    public List<GameProgressResponse> getGames(@PathVariable String steamId) {
         return playerProgressService.getOwnedGames(steamId);
     }
 
@@ -47,22 +46,39 @@ public class SteamController {
         playerProgressService.FirstEnter(steamId);
     }
 
-    @GetMapping("/api/profile")
-    public PlayerInfoResponseFront getPlayer(HttpSession session) {
-        String steamId = getSteamId(session);
+    @GetMapping("/api/profile/{steamId}")
+    public PlayerInfoResponseFront getPlayer(@PathVariable String steamId) {
         return playerService.getPlayer(steamId);
     }
 
-    @GetMapping("/api/games/achievements/{appId}")
-    public GameProgressResponse getAchievements(HttpSession session, @PathVariable Integer appId) {
-        String steamId = getSteamId(session);
+    @GetMapping("/api/me/profile")
+    public PlayerInfoResponseFront getMyProfile(HttpSession session) {
+        return playerService.getPlayer(getSteamId(session));
+    }
+
+    @GetMapping("/api/me/games")
+    public List<GameProgressResponse> getMyGames(HttpSession session) {
+        return playerProgressService.getOwnedGames(getSteamId(session));
+    }
+
+    @GetMapping("/api/me/achievements")
+    public AchievementListResponse getMyAchievements(HttpSession session) {
+        return playerProgressService.getAllAchievements(getSteamId(session));
+    }
+
+    @GetMapping("/api/games/achievements/{steamId}/{appId}")
+    public GameProgressResponse getAchievements(@PathVariable String steamId, @PathVariable Integer appId){
         return playerProgressService.getPlayerProgress(steamId, appId);
     }
 
-    @GetMapping("/api/achievements")
-    public AchievementListResponse getAllAchievements(HttpSession session) {
-        String steamId = getSteamId(session);
+    @GetMapping("/api/achievements/{steamId}")
+    public AchievementListResponse getAllAchievements(@PathVariable String steamId) {
         return playerProgressService.getAllAchievements(steamId);
+    }
+
+    @PostMapping("/api/CreateProfile/{steamId}")
+    public void createPlayerProfile(@PathVariable String steamId){
+        playerProgressService.FirstEnter(steamId);
     }
 
     @PostMapping("/api/profile/refresh")

@@ -19,6 +19,7 @@ public record PlayerInfoResponseFront(
         int silverCheck,
         int bronzeCheck,
         int none,
-        List<FriendListResponse.Friends> friends
+        List<FriendListResponse.Friends> friends,
+        boolean friendsListAvailable
 ) {
 }

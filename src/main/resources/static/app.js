@@ -1,12 +1,17 @@
 const API_BASE = "";
 const STEAM_LOGIN_PENDING_KEY = "achievement-tracker-steam-login-pending";
 const STEAM_AUTHORIZED_KEY = "achievement-tracker-steam-authorized";
+const PENDING_PROFILE_ID_KEY = "achievement-tracker-pending-profile-id";
+let currentSteamId = "";
 
-function setStatus(message, isError = false) {
+function setStatus(message, isError = false, isLoading = false) {
     const status = document.getElementById("status");
     if (!status) return;
     status.textContent = message;
     status.classList.toggle("error", isError);
+    status.classList.toggle("loading", isLoading);
+    status.classList.toggle("hidden", !message);
+    status.setAttribute("aria-busy", String(isLoading));
 }
 
 function requireSteamLogin() {
@@ -15,9 +20,22 @@ function requireSteamLogin() {
     return false;
 }
 
+function setProfileNavigation() {
+    document.querySelectorAll('a[href="/"]').forEach(link => {
+        link.href = "/";
+    });
+}
+
+function profileQueryFor(steamId) {
+    const isFriendProfile = new URLSearchParams(window.location.search).get("view") === "friend";
+    const friendView = isFriendProfile ? "&view=friend" : "";
+    return `?steamId=${encodeURIComponent(steamId)}${friendView}`;
+}
+
 function showRequestError(prefix, error) {
     if (error.status === 401) {
         sessionStorage.removeItem(STEAM_AUTHORIZED_KEY);
+        document.querySelector(".hero")?.classList.remove("hidden");
         document.querySelector(".steam-login-panel")?.classList.remove("hidden");
         document.getElementById("profile-card")?.classList.add("hidden");
         setStatus("Your Steam session has expired. Sign in with Steam again.", true);
@@ -31,7 +49,8 @@ async function fetchJson(path) {
     if (!response.ok) {
         throw await createResponseError(response);
     }
-    return response.json();
+    const body = await response.text();
+    return JSON.parse(body.replace(/("steamid"\s*:\s*)(\d{17})(?=\s*[,}])/g, '$1"$2"'));
 }
 
 async function createResponseError(response) {
@@ -94,12 +113,15 @@ function safeText(value, fallback = "—") {
     return value == null || String(value).trim() === "" ? fallback : String(value);
 }
 
-async function loadProfileLibraryPreview() {
+async function loadProfileLibraryPreview(steamId, isFriendProfile) {
     const grid = document.getElementById("profile-library-grid");
     if (!grid) return;
 
     try {
-        const progressList = await fetchJson("/api/games");
+        const path = isFriendProfile
+            ? `/api/games/${encodeURIComponent(steamId)}`
+            : "/api/me/games";
+        const progressList = await fetchJson(path);
         const visibleProgress = progressList.slice(0, 4);
         grid.replaceChildren(...visibleProgress.map(buildGameCard));
         grid.classList.toggle("empty", visibleProgress.length === 0);
@@ -111,28 +133,42 @@ async function loadProfileLibraryPreview() {
     }
 }
 
-async function loadProfile() {
-    const profilePath = "/api/profile";
-    setStatus("Checking for a saved profile…");
+async function getProfileOrFirstEnter(steamId, isFriendProfile) {
+    const profilePath = isFriendProfile
+        ? `/api/profile/${encodeURIComponent(steamId)}`
+        : "/api/me/profile";
 
-    let profile;
     try {
-        profile = await fetchJson(profilePath);
+        return await fetchJson(profilePath);
     } catch (error) {
-        if (error.status !== 404) throw error;
+        if (error.status !== 404) {
+            throw error;
+        }
 
-        setStatus("No profile found. Loading data from Steam…");
-        const response = await fetch(`${API_BASE}${profilePath}`, { method: "POST" });
+        setStatus(
+            isFriendProfile ? "Profile not found. Creating it from Steam…" : "Profile not found. Initializing your Steam profile…",
+            false,
+            true
+        );
+        const createPath = isFriendProfile
+            ? `/api/CreateProfile/${encodeURIComponent(steamId)}`
+            : "/api/profile";
+        const response = await fetch(`${API_BASE}${createPath}`, { method: "POST" });
         if (!response.ok && response.status !== 409) {
             throw await createResponseError(response);
         }
 
-        setStatus("Retrieving saved profile…");
-        profile = await fetchJson(profilePath);
+        return fetchJson(profilePath);
     }
+}
 
-    const steamId = profile.steamId;
+async function loadProfile(steamId, isFriendProfile = false) {
+    setStatus("Loading profile…", false, true);
+    const profile = await getProfileOrFirstEnter(steamId, isFriendProfile);
+    currentSteamId = profile.steamId || steamId;
     sessionStorage.setItem(STEAM_AUTHORIZED_KEY, "true");
+    setProfileNavigation();
+    document.querySelector(".hero")?.classList.add("hidden");
     document.querySelector(".steam-login-panel")?.classList.add("hidden");
     document.getElementById("profile-name").textContent = safeText(profile.name, "Steam Player");
     document.getElementById("profile-steam-id").textContent = `Steam ID: ${safeText(profile.steamId, steamId)}`;
@@ -151,9 +187,37 @@ async function loadProfile() {
     document.getElementById("silver-count").textContent = safeText(profile.silverCheck, "0");
     document.getElementById("bronze-count").textContent = safeText(profile.bronzeCheck, "0");
     document.getElementById("none-count").textContent = safeText(profile.none, "0");
-    document.getElementById("open-library").href = "/library.html";
+    document.getElementById("open-library").href = isFriendProfile
+        ? `/library.html?steamId=${encodeURIComponent(currentSteamId)}&view=friend`
+        : "/library.html";
     document.getElementById("library-link").href = "/library.html";
     document.getElementById("achievements-link").href = "/achievements.html";
+
+    const friendsList = document.getElementById("profile-friends-list");
+    const friends = Array.isArray(profile.friends) ? profile.friends : [];
+    friendsList.replaceChildren(...friends.map(friend => {
+        const steamId = String(friend.steamid ?? "");
+        const item = document.createElement("li");
+        if (!steamId) {
+            item.textContent = "Friend ID unavailable";
+            return item;
+        }
+
+        const link = document.createElement("a");
+        link.href = `/?steamId=${encodeURIComponent(steamId)}&view=friend`;
+        link.textContent = safeText(friend.personaname || friend.name, `Steam ID ${steamId}`);
+        item.append(link);
+        return item;
+    }));
+    document.getElementById("profile-friends-list").classList.toggle("empty", friends.length === 0);
+    if (friends.length === 0) {
+        friendsList.textContent = profile.friendsListAvailable === false
+            ? "Friends list is private or unavailable."
+            : "No friends available.";
+    }
+
+    document.getElementById("refresh-profile").classList.toggle("hidden", isFriendProfile);
+    document.getElementById("delete-account").classList.toggle("hidden", isFriendProfile);
 
     const avatar = document.getElementById("profile-avatar");
     const placeholder = document.getElementById("avatar-placeholder");
@@ -172,7 +236,7 @@ async function loadProfile() {
     }
 
     document.getElementById("profile-card").classList.remove("hidden");
-    await loadProfileLibraryPreview();
+    await loadProfileLibraryPreview(currentSteamId, isFriendProfile);
     setStatus("");
 }
 
@@ -181,15 +245,19 @@ async function initProfile() {
     const deleteAccountButton = document.getElementById("delete-account");
     const loginButton = document.getElementById("steam-login");
 
-    loginButton.addEventListener("click", () => {
+    loginButton?.addEventListener("click", () => {
+        const pendingProfileId = document.getElementById("profile-search-id").value.trim();
+        if (pendingProfileId) {
+            sessionStorage.setItem(PENDING_PROFILE_ID_KEY, pendingProfileId);
+        }
         sessionStorage.setItem(STEAM_LOGIN_PENDING_KEY, "true");
         sessionStorage.removeItem(STEAM_AUTHORIZED_KEY);
     });
 
-    refreshButton.addEventListener("click", async () => {
+    refreshButton?.addEventListener("click", async () => {
         refreshButton.disabled = true;
         refreshButton.textContent = "Updating…";
-        setStatus("Updating profile data…");
+        setStatus("Updating profile data…", false, true);
 
         try {
             const response = await fetch(`${API_BASE}/api/profile/refresh`, {
@@ -199,7 +267,7 @@ async function initProfile() {
                 throw await createResponseError(response);
             }
 
-            await loadProfile();
+            await loadProfile(currentSteamId);
             setStatus("Profile data updated.");
         } catch (error) {
             showRequestError("Failed to update profile", error);
@@ -209,12 +277,12 @@ async function initProfile() {
         }
     });
 
-    deleteAccountButton.addEventListener("click", async () => {
+    deleteAccountButton?.addEventListener("click", async () => {
         if (!window.confirm("Delete your account and all saved progress? This action cannot be undone.")) return;
 
         deleteAccountButton.disabled = true;
         deleteAccountButton.textContent = "Deleting…";
-        setStatus("Deleting account and saved data…");
+        setStatus("Deleting account and saved data…", false, true);
 
         try {
             const response = await fetch(`${API_BASE}/auth/steam/delete`, { method: "DELETE" });
@@ -224,7 +292,9 @@ async function initProfile() {
 
             sessionStorage.removeItem(STEAM_AUTHORIZED_KEY);
             sessionStorage.removeItem(STEAM_LOGIN_PENDING_KEY);
+            sessionStorage.removeItem(PENDING_PROFILE_ID_KEY);
             document.getElementById("profile-card").classList.add("hidden");
+            document.querySelector(".hero")?.classList.remove("hidden");
             document.querySelector(".steam-login-panel")?.classList.remove("hidden");
             setStatus("Account and saved progress deleted.");
         } catch (error) {
@@ -237,20 +307,41 @@ async function initProfile() {
 
     const loginPending = sessionStorage.getItem(STEAM_LOGIN_PENDING_KEY) === "true";
     sessionStorage.removeItem(STEAM_LOGIN_PENDING_KEY);
-
-    const authError = new URLSearchParams(window.location.search).get("error");
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get("error");
     if (authError === "steam") {
+        document.querySelector(".hero")?.classList.remove("hidden");
+        document.querySelector(".steam-login-panel")?.classList.remove("hidden");
         setStatus("Failed to sign in with Steam. Please try again.", true);
         return;
     }
 
+    const profileSearch = document.getElementById("profile-search");
+    const profileSearchId = document.getElementById("profile-search-id");
+    const requestedSteamId = params.get("steamId") || sessionStorage.getItem(PENDING_PROFILE_ID_KEY);
+    if (requestedSteamId) {
+        profileSearchId.value = requestedSteamId;
+    }
+    profileSearch.addEventListener("submit", event => {
+        event.preventDefault();
+        const steamId = profileSearchId.value.trim();
+        if (!/^\d{17}$/.test(steamId)) {
+            setStatus("Enter a valid 17-digit SteamID64.", true);
+            return;
+        }
+        window.location.href = `/?steamId=${encodeURIComponent(steamId)}&view=friend`;
+    });
+
     try {
+        setStatus("Checking Steam session…", false, true);
         const sessionResponse = await fetch(`${API_BASE}/auth/steam/session`);
         if (sessionResponse.status === 401) {
             sessionStorage.removeItem(STEAM_AUTHORIZED_KEY);
-            if (loginPending) {
-                setStatus("Failed to verify your Steam sign-in. Please try again.", true);
-            }
+            document.querySelector(".hero")?.classList.remove("hidden");
+            document.querySelector(".steam-login-panel")?.classList.remove("hidden");
+            setStatus(loginPending
+                ? "Failed to verify your Steam sign-in. Please try again."
+                : "Sign in with Steam to continue.", true);
             return;
         }
         if (!sessionResponse.ok) {
@@ -258,8 +349,14 @@ async function initProfile() {
         }
 
         sessionStorage.setItem(STEAM_AUTHORIZED_KEY, "true");
+        sessionStorage.removeItem(PENDING_PROFILE_ID_KEY);
         document.querySelector(".steam-login-panel")?.classList.add("hidden");
-        await loadProfile();
+        if (requestedSteamId && !/^\d{17}$/.test(requestedSteamId)) {
+            setStatus("The SteamID64 in the address is invalid.", true);
+            return;
+        }
+
+        await loadProfile(requestedSteamId, Boolean(requestedSteamId));
     } catch (error) {
         showRequestError("Failed to load profile", error);
     }
@@ -269,7 +366,7 @@ function buildGameCard(progress) {
     const game = progress.game || {};
     const link = document.createElement("a");
     link.className = "game-card";
-    link.href = `/game.html?appId=${encodeURIComponent(game.appId ?? "")}`;
+    link.href = `/game.html?appId=${encodeURIComponent(game.appId ?? "")}${profileQueryFor(currentSteamId).replace("?", "&")}`;
     link.setAttribute("aria-label", `View progress: ${safeText(game.name, "Game")}`);
 
     const art = document.createElement("div");
@@ -312,15 +409,35 @@ function getTierRank(tier) {
 async function initLibrary() {
     if (!requireSteamLogin()) return;
 
+    const params = new URLSearchParams(window.location.search);
+    const isFriendLibrary = params.get("view") === "friend";
+    const profileSteamId = params.get("steamId");
+    if (isFriendLibrary && !profileSteamId) {
+        setStatus("Could not identify this player's library.", true);
+        return;
+    }
+
+    setProfileNavigation();
+
     const achievementsLink = document.getElementById("achievements-link");
     if (achievementsLink) {
         achievementsLink.href = "/achievements.html";
     }
-    document.getElementById("library-subtitle").textContent = "Your saved progress";
-    setStatus("Loading library…");
+    document.getElementById("library-subtitle").textContent = isFriendLibrary
+        ? "This player's saved progress"
+        : "Your saved progress";
+    setStatus("Loading library…", false, true);
 
     try {
-        const progressList = await fetchJson("/api/games");
+        let progressList;
+        if (isFriendLibrary) {
+            currentSteamId = profileSteamId;
+            progressList = await fetchJson(`/api/games/${encodeURIComponent(profileSteamId)}`);
+        } else {
+            const profile = await fetchJson("/api/me/profile");
+            currentSteamId = profile.steamId;
+            progressList = await fetchJson("/api/me/games");
+        }
         const list = document.getElementById("game-list");
         const tierFilter = document.getElementById("tier-filter");
         const tierSort = document.getElementById("tier-sort");
@@ -343,7 +460,7 @@ async function initLibrary() {
 
             list.replaceChildren(...visibleProgress.map(buildGameCard));
             document.getElementById("library-subtitle").textContent =
-                `${visibleProgress.length} of ${progressList.length} games in your library`;
+                `${visibleProgress.length} of ${progressList.length} games in ${isFriendLibrary ? "this profile's" : "your"} library`;
             emptyState.classList.toggle("hidden", visibleProgress.length > 0);
 
             const isFilteredEmpty = progressList.length > 0 && visibleProgress.length === 0;
@@ -403,20 +520,27 @@ function buildAchievement(achievement) {
 }
 
 async function initGame() {
+    if (!requireSteamLogin()) return;
+
     const params = new URLSearchParams(window.location.search);
     const appId = params.get("appId");
-    if (!requireSteamLogin()) return;
-    if (!appId) {
+    const steamId = params.get("steamId");
+    if (!appId || !steamId) {
         setStatus("Could not identify the game. Return to your library and open the game from there.", true);
         return;
     }
-    document.getElementById("back-to-library").href = "/library.html";
+    currentSteamId = steamId;
+    setProfileNavigation();
+    const isFriendProfile = params.get("view") === "friend";
+    document.getElementById("back-to-library").href = isFriendProfile
+        ? `/library.html?steamId=${encodeURIComponent(steamId)}&view=friend`
+        : "/library.html";
     document.getElementById("game-library-link").href = "/library.html";
     document.getElementById("game-achievements-link").href = "/achievements.html";
-    setStatus("Loading game progress…");
+    setStatus("Loading game progress…", false, true);
 
     try {
-        const progress = await fetchJson(`/api/games/achievements/${encodeURIComponent(appId)}`);
+        const progress = await fetchJson(`/api/games/achievements/${encodeURIComponent(steamId)}/${encodeURIComponent(appId)}`);
         const game = progress.game || {};
         document.title = `${safeText(game.name, "Game Progress")} — Achievement Tracker`;
         document.getElementById("game-name").textContent = safeText(game.name, "Unknown game");
@@ -464,13 +588,15 @@ async function initGame() {
 async function initAchievements() {
     if (!requireSteamLogin()) return;
 
+    setProfileNavigation();
+
     document.getElementById("achievements-library-link").href = "/library.html";
     document.getElementById("empty-library-link").href = "/library.html";
-    document.getElementById("achievements-subtitle").textContent = "Your unlocked achievements";
-    setStatus("Loading achievements…");
+    document.getElementById("achievements-subtitle").textContent = "Unlocked achievements";
+    setStatus("Loading achievements…", false, true);
 
     try {
-        const result = await fetchJson("/api/achievements");
+        const result = await fetchJson("/api/me/achievements");
         const achievements = Array.isArray(result.achieves) ? result.achieves : [];
         const list = document.getElementById("achievement-list");
         list.replaceChildren(...achievements.map(buildAchievement));

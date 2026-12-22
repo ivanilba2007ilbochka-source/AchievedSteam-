@@ -1,6 +1,5 @@
 package com.achieveSteam.backend.Services;
 import com.achieveSteam.backend.Client.SteamClient;
-import com.achieveSteam.backend.DTO.Steam.Profile.FriendListResponse;
 import com.achieveSteam.backend.DTO.Steam.Profile.LevelRecord;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -60,7 +59,7 @@ public class PlayerService {
 
         PlayerMetrics metrics = calculateMetrics(player);
 
-        List<FriendListResponse.Friends> friends = steamClient.getFriendsList(steamId);
+        SteamClient.FriendsListResult friendsResult = steamClient.getFriendsList(steamId);
 
         return new PlayerInfoResponseFront(
                 player.getName(),
@@ -77,7 +76,8 @@ public class PlayerService {
                 metrics.silverCheck(),
                 metrics.bronzeCheck(),
                 metrics.none(),
-                friends
+                friendsResult.friends(),
+                friendsResult.available()
         );
     }
 

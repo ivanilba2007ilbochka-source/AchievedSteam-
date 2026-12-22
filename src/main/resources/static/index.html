@@ -23,9 +23,17 @@
             <p class="eyebrow">YOUR GAMING HISTORY</p>
             <h1>Player Profile</h1>
             <p class="muted">Sign in with Steam to view your profile and saved progress.</p>
+            <form class="profile-search" id="profile-search">
+                <label for="profile-search-id">Open a profile by Steam ID</label>
+                <div class="form-row">
+                    <input id="profile-search-id" name="steamId" inputmode="numeric" autocomplete="off"
+                           maxlength="17" pattern="[0-9]{17}" placeholder="Enter a SteamID64" required>
+                    <button class="button primary" type="submit">Open profile</button>
+                </div>
+            </form>
         </section>
 
-        <section class="steam-form panel steam-login-panel" aria-label="Sign in with Steam">
+        <section class="steam-form panel steam-login-panel hidden" aria-label="Sign in with Steam">
             <a class="button primary steam-login" id="steam-login" href="/auth/steam/login">Sign in with Steam</a>
         </section>
 
@@ -105,6 +113,16 @@
                     <a class="button secondary" id="open-library" href="/library.html">View library <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="profile-library-grid" id="profile-library-grid"></div>
+            </section>
+
+            <section class="profile-friends" aria-labelledby="profile-friends-heading">
+                <div class="profile-library-heading">
+                    <div>
+                        <p class="eyebrow">STEAM CONNECTIONS</p>
+                        <h3 id="profile-friends-heading">Friends</h3>
+                    </div>
+                </div>
+                <ul class="profile-friends-list" id="profile-friends-list"></ul>
             </section>
 
             <button class="button danger profile-delete" id="delete-account" type="button">Delete account</button>
