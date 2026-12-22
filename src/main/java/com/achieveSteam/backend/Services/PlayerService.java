@@ -1,5 +1,7 @@
 package com.achieveSteam.backend.Services;
 import com.achieveSteam.backend.Client.SteamClient;
+import com.achieveSteam.backend.DTO.Steam.Profile.FriendListResponse;
+import com.achieveSteam.backend.DTO.Steam.Profile.LevelRecord;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -30,10 +32,12 @@ public class PlayerService {
     public void CreatePlayer(String steamId) {
 
                     PlayerSteamResponse steamPlayer = steamClient.getPlayerInfo(steamId);
+        int level = steamClient.getPlayerLevel(steamId);
 
                     PlayerEntity newPlayer = new PlayerEntity(
                             steamId,
                             steamPlayer.personaname(),
+                            level,
                             steamPlayer.avatarfull() != null
                                     ? steamPlayer.avatarfull()
                                     : steamPlayer.avatar()
@@ -41,12 +45,13 @@ public class PlayerService {
                     playerRepository.save(newPlayer);
     }
 
-    public PlayerEntity GETplayer (String steamId){
+    public PlayerEntity GETplayer (String steamId) {
         return playerRepository.findBySteamId(steamId)
-                .orElseThrow(() ->  new ResponseStatusException(
+                .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "We couldnt manage to find player by this ID"
                 ));
     }
+
 
 
     @Transactional
@@ -54,6 +59,8 @@ public class PlayerService {
         PlayerEntity player = GETplayer(steamId);
 
         PlayerMetrics metrics = calculateMetrics(player);
+
+        List<FriendListResponse.Friends> friends = steamClient.getFriendsList(steamId);
 
         return new PlayerInfoResponseFront(
                 player.getName(),
@@ -63,12 +70,14 @@ public class PlayerService {
                 metrics.startedGames(),
                 metrics.topPlayedGameName(),
                 metrics.allPlaytimeMinutes(),
+                player.getPlayerLevel(),
                 metrics.unlockedAchieves(),
                 metrics.platinumCheck(),
                 metrics.goldCheck(),
                 metrics.silverCheck(),
                 metrics.bronzeCheck(),
-                metrics.none()
+                metrics.none(),
+                friends
         );
     }
 

@@ -31,66 +31,83 @@
 
         <p class="status" id="status" role="status" aria-live="polite"></p>
 
-        <section class="panel profile-card hidden" id="profile-card" aria-labelledby="profile-name">
-            <div class="profile-heading">
-                <img class="avatar" id="profile-avatar" alt="" hidden>
-                <div class="avatar-placeholder" id="avatar-placeholder" aria-hidden="true">?</div>
-                <div class="profile-identity">
-                    <p class="eyebrow">STEAM PROFILE</p>
-                    <div class="profile-name-row">
-                        <h2 id="profile-name">Player</h2>
-                        <button class="button secondary" id="refresh-profile" type="button">Update</button>
+        <section class="profile-card hidden" id="profile-card" aria-labelledby="profile-name">
+            <div class="profile-dashboard">
+                <div class="profile-metrics profile-metrics-left">
+                    <article class="profile-metric">
+                        <span class="stat-label">Games in library</span>
+                        <strong id="total-games">—</strong>
+                    </article>
+                    <article class="profile-metric">
+                        <span class="stat-label">Games started</span>
+                        <strong id="started-games">—</strong>
+                    </article>
+                    <article class="profile-metric">
+                        <span class="stat-label">Total playtime</span>
+                        <strong id="total-playtime">—</strong>
+                    </article>
+                </div>
+
+                <div class="profile-center">
+                    <div class="profile-avatar-wrap">
+                        <img class="avatar" id="profile-avatar" alt="" hidden>
+                        <div class="avatar-placeholder" id="avatar-placeholder" aria-hidden="true">?</div>
                     </div>
+                    <p class="eyebrow">STEAM PROFILE</p>
+                    <h2 id="profile-name">Player</h2>
                     <p class="muted" id="profile-steam-id"></p>
+                    <div class="profile-actions">
+                        <button class="button secondary" id="refresh-profile" type="button">Update</button>
+                        <span class="steam-level">Steam level <strong id="profile-level">—</strong></span>
+                    </div>
+                </div>
+
+                <div class="profile-metrics profile-metrics-right">
+                    <article class="profile-metric">
+                        <span class="stat-label">Achievements unlocked</span>
+                        <strong id="unlocked-achievements">0</strong>
+                    </article>
+                    <article class="profile-metric">
+                        <span class="stat-label">Most-played game</span>
+                        <strong class="stat-game" id="top-game">—</strong>
+                    </article>
+                    <article class="profile-metric">
+                        <span class="stat-label">Platinum / Gold</span>
+                        <strong><span id="platinum-count">0</span> / <span id="gold-count">0</span></strong>
+                    </article>
                 </div>
             </div>
-            <div class="stats-grid">
-                <article class="stat-card">
-                    <span class="stat-label">Games in library</span>
-                    <strong id="total-games">—</strong>
-                </article>
-                <article class="stat-card">
-                    <span class="stat-label">Games started (over 30 min)</span>
-                    <strong id="started-games">—</strong>
-                </article>
-                <article class="stat-card">
-                    <span class="stat-label">Total playtime</span>
-                    <strong id="total-playtime">—</strong>
-                </article>
-                <article class="stat-card">
-                    <span class="stat-label">Most-played game</span>
-                    <strong class="stat-game" id="top-game">—</strong>
-                </article>
-                <article class="stat-card">
-                    <span class="stat-label">Achievements unlocked</span>
-                    <strong id="unlocked-achievements">0</strong>
-                </article>
-            </div>
-            <h3 class="tier-heading">Games by progress tier</h3>
+
             <div class="tier-grid">
-                <article class="stat-card">
-                    <span class="stat-label">Platinum</span>
-                    <strong id="platinum-count">0</strong>
+                <article class="tier-card tier-platinum">
+                    <span class="stat-label">Platinum</span><strong id="platinum-count-copy">0</strong>
                 </article>
-                <article class="stat-card">
-                    <span class="stat-label">Gold</span>
-                    <strong id="gold-count">0</strong>
+                <article class="tier-card tier-gold">
+                    <span class="stat-label">Gold</span><strong id="gold-count-copy">0</strong>
                 </article>
-                <article class="stat-card">
-                    <span class="stat-label">Silver</span>
-                    <strong id="silver-count">0</strong>
+                <article class="tier-card tier-silver">
+                    <span class="stat-label">Silver</span><strong id="silver-count">0</strong>
                 </article>
-                <article class="stat-card">
-                    <span class="stat-label">Bronze</span>
-                    <strong id="bronze-count">0</strong>
+                <article class="tier-card tier-bronze">
+                    <span class="stat-label">Bronze</span><strong id="bronze-count">0</strong>
                 </article>
-                <article class="stat-card">
-                    <span class="stat-label">Unranked</span>
-                    <strong id="none-count">0</strong>
+                <article class="tier-card tier-none">
+                    <span class="stat-label">Unranked</span><strong id="none-count">0</strong>
                 </article>
             </div>
-            <a class="button primary button-link" id="open-library" href="/library.html">Go to library <span aria-hidden="true">→</span></a>
-            <button class="button danger" id="delete-account" type="button">Delete account</button>
+
+            <section class="profile-library" aria-labelledby="profile-library-heading">
+                <div class="profile-library-heading">
+                    <div>
+                        <p class="eyebrow">YOUR COLLECTION</p>
+                        <h3 id="profile-library-heading">Library</h3>
+                    </div>
+                    <a class="button secondary" id="open-library" href="/library.html">View library <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="profile-library-grid" id="profile-library-grid"></div>
+            </section>
+
+            <button class="button danger profile-delete" id="delete-account" type="button">Delete account</button>
         </section>
     </main>
     <footer class="footer">Achievement Tracker </footer>

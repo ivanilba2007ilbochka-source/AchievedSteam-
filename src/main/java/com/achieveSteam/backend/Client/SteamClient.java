@@ -4,6 +4,8 @@ import java.util.*;
 import com.achieveSteam.backend.DTO.Steam.Achievement.AchievementData;
 import com.achieveSteam.backend.DTO.Steam.Achievement.Achievements;
 import com.achieveSteam.backend.DTO.Steam.Game.Game;
+import com.achieveSteam.backend.DTO.Steam.Profile.FriendListResponse;
+import com.achieveSteam.backend.DTO.Steam.Profile.LevelRecord;
 import com.achieveSteam.backend.DTO.Steam.Profile.PlayerInfoResponseReal;
 import com.achieveSteam.backend.DTO.Steam.Profile.PlayerSteamResponse;
 import com.achieveSteam.backend.DTO.Steam.Schema.SchemaAchievements;
@@ -47,6 +49,43 @@ public class SteamClient {
             System.err.println("Помилка завантаження ачівок: " + e.getMessage());
             throw new IllegalStateException("Не вдалося завантажити ігри Steam для " + steamId, e);
         }
+    }
+
+    public List<FriendListResponse.Friends> getFriendsList(String steamId){
+        String steamUrl =
+                "https://api.steampowered.com/ISteamUser/GetFriendList/v0001/" +
+                        "?key=" + STEAM_KEY + "&steamid=" + steamId + "&relationship=friend";
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        try{
+            FriendListResponse friendListResponse = restTemplate.getForObject(steamUrl, FriendListResponse.class);
+
+            if(friendListResponse != null & friendListResponse.friendslist() != null & friendListResponse.friendslist().friends() != null){
+                return friendListResponse.friendslist().friends();
+            }
+            throw new IllegalStateException("Steam API не зміг повернути список друзів");
+        }
+        catch(Exception e){
+            System.err.println("Помилка завантаження друзів: " + e.getMessage());
+            throw new IllegalStateException("Не вдалося завантажити друзів з Steam для " + steamId, e);
+
+        }
+    }
+
+    public int getPlayerLevel(@PathVariable String steamId){
+        String steamUrl = "https://api.steampowered.com/IPlayerService/GetSteamLevel/v1/?key=" + STEAM_KEY +
+                "&steamid=" + steamId;
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        LevelRecord record = restTemplate.getForObject(steamUrl, LevelRecord.class);
+
+        if (record == null){
+            throw new IllegalStateException("We didnt find player level by thid id");
+        }
+
+        return record.response().player_level();
     }
 
     public PlayerSteamResponse getPlayerInfo(@PathVariable String steamId){

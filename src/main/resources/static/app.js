@@ -94,6 +94,23 @@ function safeText(value, fallback = "—") {
     return value == null || String(value).trim() === "" ? fallback : String(value);
 }
 
+async function loadProfileLibraryPreview() {
+    const grid = document.getElementById("profile-library-grid");
+    if (!grid) return;
+
+    try {
+        const progressList = await fetchJson("/api/games");
+        const visibleProgress = progressList.slice(0, 4);
+        grid.replaceChildren(...visibleProgress.map(buildGameCard));
+        grid.classList.toggle("empty", visibleProgress.length === 0);
+        if (visibleProgress.length === 0) {
+            grid.textContent = "Your library is empty";
+        }
+    } catch (error) {
+        grid.textContent = "Could not load library preview";
+    }
+}
+
 async function loadProfile() {
     const profilePath = "/api/profile";
     setStatus("Checking for a saved profile…");
@@ -119,6 +136,7 @@ async function loadProfile() {
     document.querySelector(".steam-login-panel")?.classList.add("hidden");
     document.getElementById("profile-name").textContent = safeText(profile.name, "Steam Player");
     document.getElementById("profile-steam-id").textContent = `Steam ID: ${safeText(profile.steamId, steamId)}`;
+    document.getElementById("profile-level").textContent = safeText(profile.level, "0");
     document.getElementById("total-games").textContent = safeText(profile.totalGames, "0");
     document.getElementById("started-games").textContent = safeText(profile.startedGames, "0");
     document.getElementById("total-playtime").textContent = profile.allPlaytimeMinutes == null
@@ -128,6 +146,8 @@ async function loadProfile() {
     document.getElementById("unlocked-achievements").textContent = safeText(profile.unlockedAchieves, "0");
     document.getElementById("platinum-count").textContent = safeText(profile.platinumCheck, "0");
     document.getElementById("gold-count").textContent = safeText(profile.goldCheck, "0");
+    document.getElementById("platinum-count-copy").textContent = safeText(profile.platinumCheck, "0");
+    document.getElementById("gold-count-copy").textContent = safeText(profile.goldCheck, "0");
     document.getElementById("silver-count").textContent = safeText(profile.silverCheck, "0");
     document.getElementById("bronze-count").textContent = safeText(profile.bronzeCheck, "0");
     document.getElementById("none-count").textContent = safeText(profile.none, "0");
@@ -152,6 +172,7 @@ async function loadProfile() {
     }
 
     document.getElementById("profile-card").classList.remove("hidden");
+    await loadProfileLibraryPreview();
     setStatus("");
 }
 
