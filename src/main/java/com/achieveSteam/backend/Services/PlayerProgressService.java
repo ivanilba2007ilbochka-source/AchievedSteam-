@@ -98,6 +98,23 @@ public class PlayerProgressService {
 
     public List<FinalAchievements> getFinalAchievement(String steamId, Integer appId) {
 
+        Map<String, Double> percentByApiName = new HashMap<>();
+        try{
+            var globalPercentage = steamClient.getAchievementPercent(appId);
+
+            if (globalPercentage != null && globalPercentage.achievementpercentages() != null){
+                var percentages = globalPercentage.achievementpercentages().achievements();
+
+                if (percentages != null){
+                    for(var percentage : percentages){
+                        percentByApiName.put(percentage.name(), percentage.percent());
+                    }
+                }
+            }
+        } catch(IllegalStateException e){
+            System.err.println("Achievement percentage loading error while executing function: " + e.getMessage());
+        }
+
         try{
             List<Achievements> achievementsList = steamClient.getAchievements(steamId, appId);
             List<SchemaAchievements> schemaAchievementsList = steamClient.getSchema(appId);
@@ -108,6 +125,7 @@ public class PlayerProgressService {
             }
 
             List<FinalAchievements> result = new ArrayList<>();
+
             for (Achievements a : achievementsList) {
                 SchemaAchievements schema = iconMap.get(a.apiname());
 
@@ -119,12 +137,14 @@ public class PlayerProgressService {
                         iconURL = schema.icongray();
                     }
                 }
+                Double globalPercent = percentByApiName.get(a.apiname());
                 result.add(new FinalAchievements(
                         a.apiname(),
                         a.name(),
                         a.description(),
                         a.achieved(),
-                        iconURL));
+                        iconURL,
+                        globalPercent));
             }
 
             return result;

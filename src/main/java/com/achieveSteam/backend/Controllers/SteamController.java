@@ -3,6 +3,7 @@ package com.achieveSteam.backend.Controllers;
 import com.achieveSteam.backend.DTO.Response.AchievementListResponse;
 import com.achieveSteam.backend.DTO.Response.GameProgressResponse;
 import com.achieveSteam.backend.DTO.Response.PlayerInfoResponseFront;
+import com.achieveSteam.backend.DTO.Response.PlayerResponse;
 import com.achieveSteam.backend.Services.PlayerProgressService;
 import com.achieveSteam.backend.Services.PlayerService;
 import jakarta.servlet.http.HttpSession;
@@ -49,6 +50,11 @@ public class SteamController {
     @GetMapping("/api/profile/{steamId}")
     public PlayerInfoResponseFront getPlayer(@PathVariable String steamId) {
         return playerService.getPlayer(steamId);
+    }
+
+    @PostMapping("/api/profiles/existing")
+    public List<PlayerResponse> getExistingProfiles(@RequestBody List<String> steamIds) {
+        return playerService.getExistingProfiles(steamIds);
     }
 
     @GetMapping("/api/me/profile")

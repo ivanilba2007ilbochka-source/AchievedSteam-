@@ -3,6 +3,7 @@ import java.util.*;
 
 import com.achieveSteam.backend.DTO.Steam.Achievement.AchievementData;
 import com.achieveSteam.backend.DTO.Steam.Achievement.Achievements;
+import com.achieveSteam.backend.DTO.Steam.Achievement.GlobalAchievementPercentageForAppRecord;
 import com.achieveSteam.backend.DTO.Steam.Game.Game;
 import com.achieveSteam.backend.DTO.Steam.Profile.FriendListResponse;
 import com.achieveSteam.backend.DTO.Steam.Profile.LevelRecord;
@@ -49,6 +50,28 @@ public class SteamClient {
         } catch (Exception e) {
             System.err.println("Помилка завантаження ачівок: " + e.getMessage());
             throw new IllegalStateException("Не вдалося завантажити ігри Steam для " + steamId, e);
+        }
+    }
+
+    public GlobalAchievementPercentageForAppRecord getAchievementPercent(Integer appId){
+        String steamURL =
+                "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/?gameid=" + appId +"&format=json";
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        try{
+            GlobalAchievementPercentageForAppRecord achievementPercent =
+                    restTemplate.getForObject(steamURL,
+                            GlobalAchievementPercentageForAppRecord.class);
+            if (achievementPercent != null){
+                return achievementPercent;
+            }
+
+            throw new IllegalStateException(
+                    "Steam API couldnt manage to return achievement percent");
+        } catch (Exception e){
+            System.err.println("Achievement percentage loading error: " + e.getMessage());
+            throw new IllegalStateException("Didnt load achievement percentage for: " + appId, e);
         }
     }
 
@@ -134,11 +157,12 @@ public class SteamClient {
             if (achieveResponse != null && achieveResponse.playerstats() != null) {
                 return achieveResponse.playerstats().achievements();
             }
-
-
-
             throw new IllegalStateException("Steam API повернув порожню відповідь getAchievements для steamId " + steamId);
-        }catch (Exception e) {
+        }
+        catch (HttpClientErrorException.BadRequest e){
+            return List.of();
+        }
+        catch (Exception e) {
             System.err.println("Помилка завантаження ачівок: " + e.getMessage());
             throw new IllegalStateException("Не вдалося завантажити ачівки Steam для " + steamId, e);
         }

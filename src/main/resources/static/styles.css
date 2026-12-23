@@ -235,14 +235,22 @@ input:focus { border-color: rgba(163, 230, 53, .65); box-shadow: 0 0 0 3px rgba(
 .achievement-filter { display: flex; width: fit-content; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--muted); font-size: 13px; cursor: pointer; }
 .achievement-filter input { flex: none; accent-color: var(--accent); }
 .achievement-list { display: grid; gap: 9px; }
-.achievement-row { display: flex; align-items: center; gap: 13px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(13, 17, 24, .4); }
+.achievement-row { display: flex; align-items: stretch; gap: 13px; }
 .achievement-row.locked { opacity: .62; }
 .achievement-icon, .achievement-placeholder { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: var(--panel-light); }
 .achievement-placeholder { display: grid; place-items: center; color: var(--muted); font-size: 19px; }
-.achievement-copy { min-width: 0; }
+.achievement-details { position: relative; display: flex; flex: 1; min-width: 0; overflow: hidden; align-items: center; border: 1px solid var(--border); border-radius: 10px; background: rgba(13, 17, 24, .4); }
+.achievement-progress-fill { position: absolute; inset: 0 auto 0 0; width: var(--achievement-percent, 0%); background: rgba(18, 111, 24, .72); }
+.achievement-details-content { position: relative; z-index: 1; display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+.achievement-copy { flex: 1; min-width: 0; }
 .achievement-copy h3 { margin: 0 0 3px; font-size: 14px; }
 .achievement-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
-.achievement-state { margin-left: auto; color: var(--accent); font-size: 11px; white-space: nowrap; }
+.achievement-meta { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 3px; margin-left: auto; text-align: right; white-space: nowrap; }
+.achievement-state { color: var(--accent); font-size: 11px; }
+.achievement-global-percent { font-size: 12px; }
+.achievement-rarity { padding: 2px 6px; border: 1px solid rgba(253, 164, 175, .5); border-radius: 999px; color: var(--danger); font-size: 10px; font-weight: 700; letter-spacing: .06em; }
+.achievement-row.rare .achievement-progress-fill { background: rgba(190, 24, 93, .6); }
+.achievement-row.rare .achievement-details { border-color: rgba(253, 164, 175, .4); }
 .locked .achievement-state { color: var(--muted); }
 .footer { padding: 22px; color: #707c8e; text-align: center; font-size: 12px; }
 .footer span { padding: 0 5px; color: var(--accent); }
@@ -277,6 +285,9 @@ input:focus { border-color: rgba(163, 230, 53, .65); box-shadow: 0 0 0 3px rgba(
     .game-summary { padding: 16px 16px 0; }
     .achievement-section { padding: 8px 16px 18px; }
     .achievement-state { display: none; }
+    .achievement-details-content { gap: 8px; padding: 9px; }
+    .achievement-meta { font-size: 11px; }
+    .achievement-global-percent { font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -311,13 +322,36 @@ input:focus { border-color: rgba(163, 230, 53, .65); box-shadow: 0 0 0 3px rgba(
 
 .profile-friends-list li {
     min-width: 0;
-    padding: 13px 15px;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 9px;
     background: rgba(13, 17, 24, .42);
+}
+
+.profile-friends-list a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 9px 12px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.profile-friends-list .friend-avatar {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-friends-list .friend-name {
+    min-width: 0;
     text-overflow: ellipsis;
     white-space: nowrap;
+    overflow: hidden;
 }
 
 .profile-friends-list a:hover {
@@ -327,6 +361,22 @@ input:focus { border-color: rgba(163, 230, 53, .65); box-shadow: 0 0 0 3px rgba(
 .profile-friends-list.empty {
     display: block;
     color: var(--muted);
+}
+
+.friends-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.friends-pagination[hidden] { display: none; }
+
+.friends-pagination .button:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+    transform: none;
 }
 
 @media (max-width: 700px) {

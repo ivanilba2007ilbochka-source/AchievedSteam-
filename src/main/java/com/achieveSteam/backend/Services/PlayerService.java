@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.achieveSteam.backend.DTO.PlayerMetrics;
 import com.achieveSteam.backend.DTO.Response.FinalAchievements;
 import com.achieveSteam.backend.DTO.Response.PlayerInfoResponseFront;
+import com.achieveSteam.backend.DTO.Response.PlayerResponse;
 import com.achieveSteam.backend.DTO.Steam.Profile.PlayerSteamResponse;
 import com.achieveSteam.backend.Entities.PlayerEntity;
 import com.achieveSteam.backend.Entities.PlayerProgressEntity;
@@ -49,6 +50,16 @@ public class PlayerService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "We couldnt manage to find player by this ID"
                 ));
+    }
+
+    public List<PlayerResponse> getExistingProfiles(List<String> steamIds) {
+        return playerRepository.findAllBySteamIdIn(steamIds).stream()
+                .map(player -> new PlayerResponse(
+                        player.getName(),
+                        player.getAvaterImgUrl(),
+                        player.getSteamId()
+                ))
+                .toList();
     }
 
 

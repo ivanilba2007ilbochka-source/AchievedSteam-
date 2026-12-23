@@ -44,8 +44,8 @@ function showRequestError(prefix, error) {
     setStatus(`${prefix}: ${error.message}`, true);
 }
 
-async function fetchJson(path) {
-    const response = await fetch(`${API_BASE}${path}`);
+async function fetchJson(path, options) {
+    const response = await fetch(`${API_BASE}${path}`, options);
     if (!response.ok) {
         throw await createResponseError(response);
     }
@@ -111,6 +111,73 @@ function loadImageWithFallbacks(image, urls, onFailure) {
 
 function safeText(value, fallback = "—") {
     return value == null || String(value).trim() === "" ? fallback : String(value);
+}
+
+function applyStoredFriendProfile(item, profile) {
+    const name = safeText(profile.name, `Steam ID ${item.dataset.steamId}`);
+    item.querySelector(".friend-name").textContent = name;
+
+    if (profile.avatarImgUrl) {
+        const avatar = document.createElement("img");
+        avatar.className = "friend-avatar";
+        avatar.src = profile.avatarImgUrl;
+        avatar.alt = `Avatar of ${name}`;
+        avatar.onerror = () => avatar.remove();
+        item.querySelector("a").prepend(avatar);
+    }
+}
+
+async function loadStoredFriendProfiles(friendsList, friends) {
+    const steamIds = [...new Set(friends.map(friend => String(friend.steamid ?? "")).filter(Boolean))];
+    if (steamIds.length === 0) return;
+
+    const profiles = await fetchJson("/api/profiles/existing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(steamIds)
+    });
+    const profilesById = new Map(profiles.map(profile => [String(profile.steamId), profile]));
+    friendsList.querySelectorAll("li[data-steam-id]").forEach(item => {
+        const profile = profilesById.get(item.dataset.steamId);
+        if (profile) applyStoredFriendProfile(item, profile);
+    });
+}
+
+function setupFriendsPagination(friendsList) {
+    const pagination = document.getElementById("friends-pagination");
+    const previousButton = document.getElementById("friends-previous-page");
+    const nextButton = document.getElementById("friends-next-page");
+    const pageStatus = document.getElementById("friends-page-status");
+    const items = Array.from(friendsList.children);
+    const pageSize = 12;
+    let currentPage = 0;
+
+    const renderPage = () => {
+        const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+        currentPage = Math.min(currentPage, pageCount - 1);
+        const start = currentPage * pageSize;
+        items.forEach((item, index) => {
+            item.hidden = index < start || index >= start + pageSize;
+        });
+        pagination.hidden = items.length <= pageSize;
+        previousButton.disabled = currentPage === 0;
+        nextButton.disabled = currentPage >= pageCount - 1;
+        pageStatus.textContent = `Page ${currentPage + 1} of ${pageCount}`;
+    };
+
+    previousButton.onclick = () => {
+        if (currentPage > 0) {
+            currentPage -= 1;
+            renderPage();
+        }
+    };
+    nextButton.onclick = () => {
+        if ((currentPage + 1) * pageSize < items.length) {
+            currentPage += 1;
+            renderPage();
+        }
+    };
+    renderPage();
 }
 
 async function loadProfileLibraryPreview(steamId, isFriendProfile) {
@@ -195,6 +262,7 @@ async function loadProfile(steamId, isFriendProfile = false) {
 
     const friendsList = document.getElementById("profile-friends-list");
     const friends = Array.isArray(profile.friends) ? profile.friends : [];
+    let friendProfilesUnavailable = false;
     friendsList.replaceChildren(...friends.map(friend => {
         const steamId = String(friend.steamid ?? "");
         const item = document.createElement("li");
@@ -202,10 +270,14 @@ async function loadProfile(steamId, isFriendProfile = false) {
             item.textContent = "Friend ID unavailable";
             return item;
         }
+        item.dataset.steamId = steamId;
 
         const link = document.createElement("a");
         link.href = `/?steamId=${encodeURIComponent(steamId)}&view=friend`;
-        link.textContent = safeText(friend.personaname || friend.name, `Steam ID ${steamId}`);
+        const name = document.createElement("span");
+        name.className = "friend-name";
+        name.textContent = `Steam ID ${steamId}`;
+        link.append(name);
         item.append(link);
         return item;
     }));
@@ -214,6 +286,15 @@ async function loadProfile(steamId, isFriendProfile = false) {
         friendsList.textContent = profile.friendsListAvailable === false
             ? "Friends list is private or unavailable."
             : "No friends available.";
+    }
+    setupFriendsPagination(friendsList);
+    if (friends.length > 0) {
+        try {
+            await loadStoredFriendProfiles(friendsList, friends);
+        } catch (error) {
+            console.error("Could not load saved friend profiles.", error);
+            friendProfilesUnavailable = true;
+        }
     }
 
     document.getElementById("refresh-profile").classList.toggle("hidden", isFriendProfile);
@@ -237,7 +318,10 @@ async function loadProfile(steamId, isFriendProfile = false) {
 
     document.getElementById("profile-card").classList.remove("hidden");
     await loadProfileLibraryPreview(currentSteamId, isFriendProfile);
-    setStatus("");
+    setStatus(
+        friendProfilesUnavailable ? "Could not load saved friend profiles; showing Steam IDs." : "",
+        friendProfilesUnavailable
+    );
 }
 
 async function initProfile() {
@@ -481,9 +565,27 @@ async function initLibrary() {
     }
 }
 
+function getAchievementPercent(achievement) {
+    if (achievement.percent == null) return null;
+    const percent = Number(achievement.percent);
+    return Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : null;
+}
+
+function sortAchievementsByPercent(achievements) {
+    return achievements
+        .map((achievement, index) => ({ achievement, index, percent: getAchievementPercent(achievement) }))
+        .sort((a, b) => {
+            if (a.percent == null) return b.percent == null ? a.index - b.index : 1;
+            if (b.percent == null) return -1;
+            return b.percent - a.percent || a.index - b.index;
+        })
+        .map(item => item.achievement);
+}
+
 function buildAchievement(achievement) {
+    const percent = getAchievementPercent(achievement);
     const row = document.createElement("article");
-    row.className = `achievement-row${achievement.achieved ? "" : " locked"}`;
+    row.className = `achievement-row${achievement.achieved ? "" : " locked"}${percent != null && percent < 6 ? " rare" : ""}`;
     const iconUrl = achievement.iconUrl;
     if (iconUrl) {
         const image = document.createElement("img");
@@ -505,6 +607,13 @@ function buildAchievement(achievement) {
         row.append(placeholder);
     }
 
+    const details = document.createElement("div");
+    details.className = "achievement-details";
+    details.style.setProperty("--achievement-percent", `${percent ?? 0}%`);
+    const fill = document.createElement("div");
+    fill.className = "achievement-progress-fill";
+    fill.setAttribute("aria-hidden", "true");
+
     const copy = document.createElement("div");
     copy.className = "achievement-copy";
     const title = document.createElement("h3");
@@ -515,7 +624,26 @@ function buildAchievement(achievement) {
     const state = document.createElement("span");
     state.className = "achievement-state";
     state.textContent = achievement.achieved ? "UNLOCKED" : "LOCKED";
-    row.append(copy, state);
+    const globalPercent = document.createElement("span");
+    globalPercent.className = "achievement-global-percent";
+    globalPercent.textContent = percent == null
+        ? "Global rate unavailable"
+        : `${Number.isInteger(percent) ? percent : percent.toFixed(1)}%`;
+
+    const content = document.createElement("div");
+    content.className = "achievement-details-content";
+    const meta = document.createElement("div");
+    meta.className = "achievement-meta";
+    meta.append(state, globalPercent);
+    if (percent != null && percent < 6) {
+        const rarity = document.createElement("span");
+        rarity.className = "achievement-rarity";
+        rarity.textContent = "RARE";
+        meta.append(rarity);
+    }
+    content.append(copy, meta);
+    details.append(fill, content);
+    row.append(details);
     return row;
 }
 
@@ -560,7 +688,7 @@ async function initGame() {
             const visibleAchievements = unlockedOnly.checked
                 ? achievements.filter(achievement => achievement.achieved)
                 : achievements;
-            list.replaceChildren(...visibleAchievements.map(buildAchievement));
+            list.replaceChildren(...sortAchievementsByPercent(visibleAchievements).map(buildAchievement));
             noAchievements.classList.toggle("hidden", achievements.length > 0);
             noMatchingAchievements.classList.toggle("hidden", !unlockedOnly.checked || visibleAchievements.length > 0 || achievements.length === 0);
         };
@@ -599,7 +727,7 @@ async function initAchievements() {
         const result = await fetchJson("/api/me/achievements");
         const achievements = Array.isArray(result.achieves) ? result.achieves : [];
         const list = document.getElementById("achievement-list");
-        list.replaceChildren(...achievements.map(buildAchievement));
+        list.replaceChildren(...sortAchievementsByPercent(achievements).map(buildAchievement));
         document.getElementById("achievements-subtitle").textContent = `${achievements.length} unlocked achievements`;
         document.getElementById("no-achievements").classList.toggle("hidden", achievements.length > 0);
         setStatus("");
