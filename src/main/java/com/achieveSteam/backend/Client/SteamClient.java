@@ -9,6 +9,7 @@ import com.achieveSteam.backend.DTO.Steam.Profile.FriendListResponse;
 import com.achieveSteam.backend.DTO.Steam.Profile.LevelRecord;
 import com.achieveSteam.backend.DTO.Steam.Profile.PlayerInfoResponseReal;
 import com.achieveSteam.backend.DTO.Steam.Profile.PlayerSteamResponse;
+import com.achieveSteam.backend.DTO.Steam.Schema.AvailableGameStats;
 import com.achieveSteam.backend.DTO.Steam.Schema.SchemaAchievements;
 import com.achieveSteam.backend.DTO.Steam.Schema.SchemaResponse;
 import com.achieveSteam.backend.DTO.Steam.Game.SteamData;
@@ -69,7 +70,15 @@ public class SteamClient {
 
             throw new IllegalStateException(
                     "Steam API couldnt manage to return achievement percent");
-        } catch (Exception e){
+        }
+
+        catch (HttpClientErrorException.Forbidden e){
+            return new GlobalAchievementPercentageForAppRecord(
+                        new GlobalAchievementPercentageForAppRecord.achievementpercentages(List.of())
+            );
+        }
+
+        catch (Exception e){
             System.err.println("Achievement percentage loading error: " + e.getMessage());
             throw new IllegalStateException("Didnt load achievement percentage for: " + appId, e);
         }
@@ -179,11 +188,17 @@ public class SteamClient {
         RestTemplate restTemplate = new RestTemplate();
         try {
             SchemaResponse schemaResponse = restTemplate.getForObject(steamUrl, SchemaResponse.class);
-            if (schemaResponse != null && schemaResponse.game() != null) {
-                return schemaResponse.game().availableGameStats().achievements();
+
+            if (schemaResponse == null || schemaResponse.game() == null){
+                return List.of();
             }
 
-            throw new IllegalStateException("Steam API повернув порожню відповідь getSchema для appId " + appId);
+            AvailableGameStats stats = schemaResponse.game().availableGameStats();
+            if (stats == null || stats.achievements() == null){
+                return List.of();
+            }
+
+            return stats.achievements();
         } catch (Exception e) {
             System.err.println("Помилка завантаження ачівок: " + e.getMessage());
             throw new IllegalStateException("Не вдалося завантажити Schema-ачівки Steam для " + appId, e);
